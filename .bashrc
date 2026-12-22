@@ -113,7 +113,7 @@ shopt -s expand_aliases
 shopt -s histappend
 
 # Add more paths
-export PATH=$PATH:~/.local/bin
+export PATH="$HOME/.config/bin:$PATH:$HOME/.local/bin"
 
 # Default sudoedit editor
 export SUDO_EDITOR=/usr/bin/nvim
