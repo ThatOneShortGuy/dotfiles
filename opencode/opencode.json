@@ -2,6 +2,38 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "golem/Qwen3.8-Flash-Next",
   "provider": {
+    "home-server": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Server",
+      "options": {
+        "baseURL": "https://ollama.thebrown.us/v1",
+        "apiKey": "{file:~/.local/share/opencode/server.key}",
+        "timeout": 60000
+      },
+      "models": {
+        "botpsy": {
+          "name": "botpsy",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen3.6-35b-a3b": {
+          "name": "qwen3.6-35b-a3b",
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "abliterated-qwen3.6": {
+          "name": "abliterated-qwen3.6",
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        }
+      }
+    },
     "golem": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Golem",
