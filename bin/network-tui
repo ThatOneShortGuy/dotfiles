@@ -1,0 +1,21 @@
+#!/bin/sh
+# Open the Wi-Fi TUI matching whichever network backend is running.
+# NetworkManager is checked first because it can itself use iwd as a backend.
+
+# Waybar's PATH doesn't include cargo-installed binaries.
+PATH="$PATH:$HOME/.cargo/bin"
+
+if systemctl is-active --quiet NetworkManager; then
+    # wlctl is a NetworkManager fork of impala
+    if command -v wlctl >/dev/null; then
+        set -- wlctl
+    else
+        set -- nmtui connect
+    fi
+elif systemctl is-active --quiet iwd; then
+    set -- impala
+else
+    exec notify-send "Network" "Neither NetworkManager nor iwd is running"
+fi
+
+exec kitty --class network-tui "$@"

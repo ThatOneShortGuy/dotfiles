@@ -118,7 +118,7 @@
             "󰤢 ",
             "󰤨 "
         ],
-        "on-click": "kitty --class nmtui nmtui connect"
+        "on-click": "~/.config/bin/network-tui"
     },
     "battery": {
         "states": {
