@@ -1,0 +1,32 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "golem/Qwen3.8-Flash-Next",
+  "provider": {
+    "golem": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Golem",
+      "options": {
+        "baseURL": "http://golem:4000/v1",
+        "apiKey": "{file:~/.local/share/opencode/golem.key}",
+        "timeout": 60000
+      },
+      "models": {
+        "Gemma-4-26B-A4B": {
+          "name": "Gemma-4-26B-A4B",
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "Qwen3.8-Flash-Next": {
+          "name": "Qwen3.8 Flash Next",
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        }
+      }
+    }
+  },
+  "permission": "allow"
+}
