@@ -21,7 +21,7 @@ mv ~/dotfiles ~/.config
 ## Install Programs
 ```sh
 # Installing paru
-sudo pacman -Sy needed git base-devel && git clone https:/aur.archlinux.org/paru.git && cd paru && makepkg -si && cd ..
+sudo pacman -Sy --needed git base-devel && git clone https://aur.archlinux.org/paru.git && cd paru && makepkg -si && cd ..
 
 # Brave and Hypremoji
 paru -Sy brave-bin hypremoji lazygit
