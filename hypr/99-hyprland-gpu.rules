@@ -1,0 +1,5 @@
+# Keep a fallback link for every KMS device.
+SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card[0-9]*", SYMLINK+="dri/hyprland-card", OPTIONS+="link_priority=-100"
+
+# Prefer this laptop's integrated Intel GPU when it is available.
+SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card[0-9]*", KERNELS=="0000:00:02.0", SYMLINK+="dri/hyprland-card", OPTIONS+="link_priority=100"
