@@ -61,3 +61,8 @@ ruff/
 vlc-qt-interface.conf
 pavucontrol.ini
 opencode/service.json
+Ultralytics
+chromium
+google-chrome
+microsoft-edge
+*api-key
