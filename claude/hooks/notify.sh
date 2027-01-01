@@ -39,7 +39,7 @@ fi
 
 focus() {
     if [[ -n $kitty_pid ]]; then
-        hyprctl dispatch focuswindow "pid:$kitty_pid" >/dev/null 2>&1
+        hyprctl dispatch "hl.dsp.focus({ window = \"pid:$kitty_pid\" })" >/dev/null 2>&1
     fi
     if [[ -n $kitty_sock && -n $kitty_win ]]; then
         kitten @ --to "$kitty_sock" focus-window --match "id:$kitty_win" >/dev/null 2>&1

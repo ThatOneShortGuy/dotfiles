@@ -50,6 +50,7 @@ opera
 vivaldi
 hyprmoncfg
 hyprmoncfg-monitors.conf
+hyprmoncfg-monitors.lua
 arduino-ide
 rclone
 qquickfiledialog.conf
