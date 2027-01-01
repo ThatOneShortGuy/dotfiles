@@ -44,9 +44,23 @@ hl.env("XCURSOR_SIZE", "22")
 hl.env("HYPRCURSOR_THEME", "breeze_cursors")
 hl.env("HYPRCURSOR_SIZE", "22")
 
--- udev points this colon-free alias at the integrated GPU when available and
--- falls back to another DRM card otherwise (see 99-hyprland-gpu.rules).
-hl.env("AQ_DRM_DEVICES", "/dev/dri/hyprland-dgpu:/dev/dri/hyprland-card")
+-- Prefer the discrete GPU, then the udev-selected card (see 99-hyprland-gpu.rules).
+-- Only pass aliases that exist on this machine: if none do, leave AQ_DRM_DEVICES
+-- unset so Hyprland auto-detects, since a list with no valid GPU crashes at startup.
+-- (os.execute can't be used here: Hyprland reaps children, so its status is lost.)
+do
+	local probe = io.popen('for d in /dev/dri/hyprland-dgpu /dev/dri/hyprland-card; do [ -e "$d" ] && echo "$d"; done')
+	local gpus = {}
+	if probe then
+		for path in probe:lines() do
+			gpus[#gpus + 1] = path
+		end
+		probe:close()
+	end
+	if #gpus > 0 then
+		hl.env("AQ_DRM_DEVICES", table.concat(gpus, ":"))
+	end
+end
 
 -- For kde apps you need to install: sudo pacman -S qt5ct qt6ct kvantum kvantum breeze-icons
 -- You will need to set dark theme for qt apps from kde more difficult thans with gnome :D:
@@ -427,9 +441,15 @@ hl.window_rule({
 })
 
 -- HyprEmoji config (SUPER + period)
-dofile(os.getenv("HOME") .. "/.config/hypremoji/hypremoji.lua")
+do
+	local path = os.getenv("HOME") .. "/.config/hypremoji/hypremoji.lua"
+	local file = io.open(path, "r")
+	if file then
+		file:close()
+		dofile(path)
+	end
+end
 
--- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
 do
 	local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"
 	local file = io.open(path, "r")
@@ -438,3 +458,6 @@ do
 		dofile(path)
 	end
 end
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
