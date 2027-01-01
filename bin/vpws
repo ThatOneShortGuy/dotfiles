@@ -290,6 +290,22 @@ pr_symbol() {
     esac
 }
 
+# A workspace's checked-out branch, read from git's worktree list so it works
+# even when the worktree is broken.
+ws_branch() {
+    local dir
+    dir=$(ws_dir "$1")
+    git -C "$MAIN" worktree list --porcelain |
+        awk -v d="$dir" '$1 == "worktree" { hit = (substr($0, 10) == d) }
+            hit && $1 == "branch" { sub("^refs/heads/", "", $2); print $2; exit }'
+}
+
+# A worktree git still lists but whose .git file is gone (e.g. a removal that
+# died halfway). Git commands inside it fail, and `git worktree remove` refuses it.
+is_broken() {
+    [[ $1 != main && ! -e $(ws_dir "$1")/.git ]]
+}
+
 cmd_ls() {
     local cur dir name mark branch pr num state color=0 nw=0 bw=0 i
     local names=() branches=()
@@ -298,7 +314,7 @@ cmd_ls() {
     cur=$(active)
     mapfile -t names < <(_names)
     for name in "${names[@]}"; do
-        branches+=("$(git -C "$(ws_dir "$name")" branch --show-current 2>/dev/null)")
+        branches+=("$(ws_branch "$name")")
         ((${#name} > nw)) && nw=${#name}
         ((${#branches[-1]} > bw)) && bw=${#branches[-1]}
     done
@@ -316,6 +332,9 @@ cmd_ls() {
                 pr="#$num ${state,,}"
             fi
         fi
+        if is_broken "$name"; then
+            pr+="${pr:+  }(broken worktree)"
+        fi
         if [[ -n $pr ]]; then
             printf "%s %-${nw}s  %-${bw}s  %s\n" "$mark" "$name" "$branch" "$pr"
         else
@@ -329,7 +348,10 @@ cmd_rm() {
     validate_name "$name"
     dir=$(require_ws "$name")
     [[ $(active) != "$name" ]] || die "'$name' is the active docker workspace; run 'vpws use main' first"
-    if [[ $force != --force && -n $(git -C "$dir" status --porcelain) ]]; then
+    if is_broken "$name"; then
+        [[ $force == --force ]] ||
+            die "'$name' is a broken worktree (no .git); its files can't be checked, pass --force to delete them"
+    elif [[ $force != --force && -n $(git -C "$dir" status --porcelain) ]]; then
         die "'$name' has uncommitted changes; commit/stash or pass --force"
     fi
     if in_kitty; then
@@ -340,8 +362,13 @@ cmd_rm() {
     for rel in "${LINKS[@]}"; do
         [[ -L $dir/$rel ]] && rm "$dir/$rel"
     done
-    # --force is always needed: git refuses to remove worktrees with submodules.
-    git -C "$MAIN" worktree remove --force "$dir"
+    if is_broken "$name"; then
+        rm -rf -- "$dir"
+        git -C "$MAIN" worktree prune
+    else
+        # --force is always needed: git refuses to remove worktrees with submodules.
+        git -C "$MAIN" worktree remove --force "$dir"
+    fi
     git -C "$MAIN" config --unset "vpws.$name.branch" || true
     echo "removed $name (branch kept)"
 }
@@ -359,7 +386,7 @@ orig_branch() {
     fi
     b=$(git -C "$dir" reflog show --format=%gs HEAD 2>/dev/null |
         sed -n 's/^checkout: moving from \([^ ]*\) to .*/\1/p' | tail -1)
-    echo "${b:-$(git -C "$dir" branch --show-current)}"
+    echo "${b:-$(ws_branch "$name")}"
 }
 
 # Prints why <branch> is safe to delete, or fails with the reason to keep it:
@@ -404,9 +431,11 @@ delete_branch() {
 }
 
 clean_one() {
-    local name=$1 dry=$2 dir cur orig reason orig_ok=0 orig_reason=
+    local name=$1 dry=$2 dir cur orig reason orig_ok=0 orig_reason= broken=0 rmflag=
     dir=$(ws_dir "$name")
-    cur=$(git -C "$dir" branch --show-current)
+    cur=$(ws_branch "$name")
+    # A broken worktree is unusable; once its branch is safe to delete, so is it.
+    if is_broken "$name"; then broken=1 rmflag=--force; fi
     orig=$(orig_branch "$name")
     if [[ -n $orig && $orig != "$cur" ]] && orig_reason=$(branch_reason "$orig"); then
         orig_ok=1
@@ -414,7 +443,7 @@ clean_one() {
 
     if ! reason=$(branch_reason "$cur"); then
         :
-    elif [[ -n $(git -C "$dir" status --porcelain) ]]; then
+    elif ((!broken)) && [[ -n $(git -C "$dir" status --porcelain) ]]; then
         reason="uncommitted changes"
     elif [[ $(active) == "$name" ]]; then
         reason="active docker workspace (vpws use main first)"
@@ -425,7 +454,7 @@ clean_one() {
         if ((orig_ok)); then printf '       %-24s %s\n' "" "$orig_reason"; fi
         if ((dry)); then return 0; fi
         # Subshell so a failure (die) skips this workspace instead of aborting.
-        if ! (cmd_rm "$name" >/dev/null); then
+        if ! (cmd_rm "$name" $rmflag >/dev/null); then
             warn "failed to remove $name"
             return 0
         fi
@@ -435,6 +464,7 @@ clean_one() {
         return 0
     fi
 
+    if ((broken)); then reason+=" (broken worktree)"; fi
     printf 'keep   %-24s %s\n' "$name" "$reason"
     if ((orig_ok)); then
         # The workspace moved on to another branch; its original one can still go.

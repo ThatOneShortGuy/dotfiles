@@ -7,7 +7,7 @@ image/gif=viewnior.desktop;gimp.desktop
 image/gif=viewnior.desktop;gimp.desktop
 image/jpeg=viewnior.desktop;gimp.desktop
 image/png=viewnior.desktop;gimp.desktop
-text/plain=mousepad.desktop
+text/plain=nvim.desktop
 video/mp4=vlc.desktop
 video/ogg=vlc.desktop
 video/x-flv=vlc.desktop
@@ -23,6 +23,7 @@ x-scheme-handler/bruno=bruno.desktop
 x-scheme-handler/slack=slack.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 application/pdf=brave-browser.desktop
+text/markdown=brave-browser.desktop
 
 [Added Associations]
 text/x-log=neovide.desktop;
