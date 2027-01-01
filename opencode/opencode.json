@@ -1,6 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "golem/Qwen3.8-Flash-Next",
+  "model": "server/qwen3.6-35b-a3b",
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": "15%"
+  },
   "provider": {
     "home-server": {
       "npm": "@ai-sdk/openai-compatible",
